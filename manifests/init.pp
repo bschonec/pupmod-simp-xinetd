@@ -66,34 +66,19 @@ class xinetd (
 
   $_only_from = simplib::nets2cidr($trusted_nets)
 
-  file { '/etc/xinetd.conf':
-    owner   => 'root',
-    group   => 'root',
-    mode    => '0600',
-    content => template('xinetd/xinetd.conf.erb'),
-    notify  => [ Service['xinetd'] ],
-    require => Package['xinetd']
-  }
+  if $::xinetd::package_ensure == 'absent' {
+    notify {"ABSENT!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!":}
+    contain xinetd::install
 
-  file { '/etc/xinetd.d':
-    ensure  => 'directory',
-    owner   => 'root',
-    group   => 'root',
-    mode    => '0640',
-    recurse => true,
-    purge   => $purge,
-    require => Package['xinetd']
+    # The xinetd package will (should) shut down the service itself.
+    Class['xinetd::install'] 
+  } else
+  {
+    notify {"NOT NADA NYET ABSENT!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!":}
+    contain xinetd::install
+    contain xinetd::config
+    contain xinetd::xinet_service
+    Class['xinetd::install'] -> Class['xinetd::config'] -> Class['xinetd::xinet_service']
   }
-
-  package { 'xinetd':
-    ensure => $package_ensure
-  }
-
-  service { 'xinetd':
-    ensure    => 'running',
-    enable    => true,
-    hasstatus => true,
-    restart   => '( /bin/ps -C xinetd && /sbin/service xinetd reload ) || /sbin/service xinetd start',
-    require   => Package['xinetd']
-  }
+  
 }
